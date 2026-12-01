@@ -1,0 +1,78 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'eujefferson777@gmail.com';
+    }
+
+    function isValidImage(maxBytes) {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= maxBytes
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    function isValidMedia(maxBytes) {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= maxBytes
+        && (
+          request.resource.contentType.matches('image/.*')
+          || request.resource.contentType.matches('video/.*')
+        );
+    }
+
+    // Site profile photo & sanctuary hero banner (Admin only write, public read)
+    match /site-branding/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidImage(10 * 1024 * 1024);
+    }
+
+    // Official cartomante photos (Admin only write, public read)
+    match /cartomantes/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidImage(10 * 1024 * 1024);
+    }
+
+    // User profile avatars (Owner or Admin write, public read)
+    match /avatars/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isVerifiedUser()
+        && (request.auth.uid == userId || isAdmin())
+        && isValidImage(5 * 1024 * 1024);
+    }
+
+    // Work-with-us cartomante application photos
+    match /applications/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isVerifiedUser()
+        && (request.auth.uid == userId || isAdmin())
+        && isValidImage(5 * 1024 * 1024);
+    }
+
+    // Community photos and videos
+    match /community/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isVerifiedUser()
+        && (request.auth.uid == userId || isAdmin())
+        && isValidMedia(35 * 1024 * 1024);
+    }
+
+    // Personal user profile post photos and videos
+    match /profile-posts/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isVerifiedUser()
+        && (request.auth.uid == userId || isAdmin())
+        && isValidMedia(35 * 1024 * 1024);
+    }
+  }
+}

@@ -1,0 +1,1914 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Gmail user profile with PII isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sign": {
+          "type": "string",
+          "enum": ["Áries", "Touro", "Gêmeos", "Câncer", "Leão", "Virgem", "Libra", "Escorpião", "Sagitário", "Capricórnio", "Aquário", "Peixes"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["online", "offline"]
+        },
+        "visitCount": {
+          "type": "integer"
+        },
+        "lastEntryAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastExitAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "status", "visitCount", "lastEntryAt", "createdAt", "updatedAt"]
+    },
+    "SanctuaryPresence": {
+      "title": "SanctuaryPresence",
+      "description": "Publicly visible within-sanctuary presence summary (no PII such as email or phone).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sign": {
+          "type": "string",
+          "enum": ["Áries", "Touro", "Gêmeos", "Câncer", "Leão", "Virgem", "Libra", "Escorpião", "Sagitário", "Capricórnio", "Aquário", "Peixes"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["online", "offline"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "lastEntryAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastExitAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "status", "visibility", "lastEntryAt", "updatedAt"]
+    },
+    "AccessLog": {
+      "title": "AccessLog",
+      "description": "Timestamped entry and exit audit record for every visitor session.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "userPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["entrada", "saida"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ativo", "encerrado"]
+        },
+        "deviceInfo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "enteredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "exitedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "userEmail", "userName", "eventType", "status", "deviceInfo", "enteredAt", "updatedAt"]
+    },
+    "TarotReading": {
+      "title": "TarotReading",
+      "description": "Persisted 3-card mystical tarot reading performed inside the sanctuary.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "question": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "cards": {
+          "type": "array"
+        },
+        "oracleName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "readingSummary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "userName", "question", "cards", "oracleName", "readingSummary", "createdAt"]
+    },
+    "CartomanteProfileDoc": {
+      "title": "CartomanteProfileDoc",
+      "description": "Public cartomante specialist profile with shareable slug, WhatsApp link, custom full-reading price, and photo.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "specialty": {
+          "type": "string",
+          "enum": ["Tarot", "Baralho Cigano", "Astrologia", "Vidência", "Numerologia", "Runas & Aura"]
+        },
+        "experience": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "availability": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "statusBadge": {
+          "type": "string",
+          "enum": ["online", "em_consulta", "indisponivel"]
+        },
+        "totalConsultations": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "modalities": {
+          "type": "array"
+        },
+        "whatsappLink": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 256
+        },
+        "pricePerMinuteBRL": {
+          "type": "number"
+        },
+        "emailConsultationPriceBRL": {
+          "type": "number"
+        },
+        "fullReadingPrice": {
+          "type": "number"
+        },
+        "singleQuestionPrice": {
+          "type": "number"
+        },
+        "threeQuestionsPrice": {
+          "type": "number"
+        },
+        "supportsChat": {
+          "type": "boolean"
+        },
+        "supportsAudio": {
+          "type": "boolean"
+        },
+        "supportsVideo": {
+          "type": "boolean"
+        },
+        "supportsEmail": {
+          "type": "boolean"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "canPublishCommunity": {
+          "type": "boolean"
+        },
+        "hasDirectPix": {
+          "type": "boolean"
+        },
+        "hasCardPayout": {
+          "type": "boolean"
+        },
+        "adFeeMonthlyBRL": {
+          "type": "number"
+        },
+        "adFeeStatus": {
+          "type": "string",
+          "enum": ["pendente", "aguardando_aprovacao", "ativo", "vencido"]
+        },
+        "adFeePaidUntil": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adFeeLastReportedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adFeeLastApprovedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adFeePaymentNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "name", "title", "specialty", "experience", "availability", "description", "modalities", "whatsappLink", "fullReadingPrice", "singleQuestionPrice", "threeQuestionsPrice", "supportsChat", "supportsAudio", "supportsVideo", "canPublishCommunity", "visibility", "createdAt", "updatedAt"]
+    },
+    "ConsultationRequest": {
+      "title": "ConsultationRequest",
+      "description": "24h spiritual consultation request with package pricing and modality (Chat, Audio, Video, WhatsApp).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "replyEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 256
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "cartomanteId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "cartomanteOwnerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "modality": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "packageType": {
+          "type": "string",
+          "enum": ["por_minuto", "pacote_15", "pacote_30", "pacote_60", "1_pergunta", "3_perguntas", "jogo_completo", "email_resposta"]
+        },
+        "priceBRL": {
+          "type": "number"
+        },
+        "minutesIncluded": {
+          "type": "integer"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["pix"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pago", "aguardando_pagamento", "cancelado"]
+        },
+        "paymentOrderId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sessionStartedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sessionEndedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["chat", "audio", "video", "email", "whatsapp"]
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["solicitada", "em_atendimento", "concluida"]
+        },
+        "lastMessageText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "lastMessageSenderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastMessageSenderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "clientLastReadAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cartomanteLastReadAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "userEmail", "userName", "cartomanteId", "cartomanteOwnerUid", "cartomanteName", "modality", "packageType", "priceBRL", "channel", "topic", "status", "createdAt", "updatedAt"]
+    },
+    "ConsultationMessage": {
+      "title": "ConsultationMessage",
+      "description": "Real-time chat message inside an active consultation room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "consultationOwnerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteOwnerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["cliente", "cartomante"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "consultationOwnerUid", "cartomanteOwnerUid", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Spiritual community post published exclusively by approved cartomantes (or admin), with optional photo or video.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["Membro", "Cartomante"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Reflexão", "Depoimento", "Dúvida Oracular", "Energia do Dia"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 750000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "authorName", "authorRole", "category", "content", "visibility", "createdAt", "updatedAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "User comment on a cartomante community post.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["Membro", "Cartomante"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "authorName", "authorRole", "text", "createdAt"]
+    },
+    "CommunityLike": {
+      "title": "CommunityLike",
+      "description": "Support reaction by an authenticated user on a community post.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "CartomanteApplication": {
+      "title": "CartomanteApplication",
+      "description": "Work-with-us cartomante application with experience, screening questions, WhatsApp, and admin-only approval status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 256
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "specialty": {
+          "type": "string",
+          "enum": ["Tarot", "Baralho Cigano", "Astrologia", "Vidência", "Numerologia", "Runas & Aura"]
+        },
+        "experienceYears": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "experienceSummary": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 600
+        },
+        "questionApproach": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "questionMotivation": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "questionEthics": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "availability": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "whatsappLink": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 256
+        },
+        "fullReadingPrice": {
+          "type": "number"
+        },
+        "pixKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "pixKeyType": {
+          "type": "string",
+          "enum": ["cpf_cnpj", "email", "telefone", "aleatoria"]
+        },
+        "pixBeneficiaryName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "paymentConfirmationMethod": {
+          "type": "string",
+          "enum": ["pix"]
+        },
+        "adFeeAccepted": {
+          "type": "boolean"
+        },
+        "adFeeMonthlyBRL": {
+          "type": "number"
+        },
+        "adFeePaymentStatus": {
+          "type": "string",
+          "enum": ["aguardando_pagamento", "aguardando_aprovacao", "aprovado"]
+        },
+        "adFeePixReceiptNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendente", "aprovada", "recusada"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "reviewedByEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approvedCartomanteId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "applicantEmail", "applicantName", "title", "specialty", "experienceYears", "experienceSummary", "questionApproach", "questionMotivation", "questionEthics", "availability", "whatsappLink", "fullReadingPrice", "status", "createdAt", "updatedAt"]
+    },
+    "SoulmateProfile": {
+      "title": "SoulmateProfile",
+      "description": "Publicly discoverable Soulmate / Match profile for real Gmail-authenticated users (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "sign": {
+          "type": "string",
+          "enum": ["Áries", "Touro", "Gêmeos", "Câncer", "Leão", "Virgem", "Libra", "Escorpião", "Sagitário", "Capricórnio", "Aquário", "Peixes"]
+        },
+        "element": {
+          "type": "string",
+          "enum": ["Fogo", "Terra", "Ar", "Água"]
+        },
+        "intention": {
+          "type": "string",
+          "enum": ["Alma Gêmea", "Conexão Espiritual", "Amizade Mística", "Relacionamento Sério"]
+        },
+        "cityOrRegion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "sign", "element", "intention", "cityOrRegion", "bio", "isActive", "createdAt", "updatedAt"]
+    },
+    "SoulmateSwipe": {
+      "title": "SoulmateSwipe",
+      "description": "Deterministic swipe/like interaction from one verified user to another.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["like", "pass"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "fromUid", "toUid", "action", "createdAt"]
+    },
+    "SoulmateMatch": {
+      "title": "SoulmateMatch",
+      "description": "Confirmed mutual soulmate match between two verified users.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user1Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user2Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user1Name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "user2Name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "user1Photo": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "user2Photo": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "compatibilityScore": {
+          "type": "number"
+        },
+        "lastMessageText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "lastMessageSenderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "user1Uid", "user2Uid", "user1Name", "user2Name", "compatibilityScore", "createdAt", "updatedAt"]
+    },
+    "SoulmateMessage": {
+      "title": "SoulmateMessage",
+      "description": "Real-time chat message between two matched users.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchUser1Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchUser2Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "matchUser1Uid", "matchUser2Uid", "senderName", "text", "createdAt"]
+    },
+    "SitePricingSettings": {
+      "title": "SitePricingSettings",
+      "description": "Admin-controlled global objective question pricing (1 question and 3 questions).",
+      "type": "object",
+      "properties": {
+        "singleQuestionPrice": {
+          "type": "number"
+        },
+        "threeQuestionsPrice": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["singleQuestionPrice", "threeQuestionsPrice", "visibility", "updatedByEmail", "updatedAt"]
+    },
+    "SiteBrandingSettings": {
+      "title": "SiteBrandingSettings",
+      "description": "Admin-controlled site branding images (logo, hero, radio, section covers, and sacred gallery).",
+      "type": "object",
+      "properties": {
+        "heroImageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 750000,
+          "pattern": "^(https://.*|data:image/.*|/src/assets/images/[a-zA-Z0-9_.-]+)$"
+        },
+        "brandPhotoUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150000,
+          "pattern": "^(https://.*|data:image/.*|/src/assets/images/[a-zA-Z0-9_.-]+)$"
+        },
+        "radioImageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 750000,
+          "pattern": "^(https://.*|data:image/.*|/src/assets/images/[a-zA-Z0-9_.-]+)$"
+        },
+        "communityImageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 750000,
+          "pattern": "^(https://.*|data:image/.*|/src/assets/images/[a-zA-Z0-9_.-]+)$"
+        },
+        "howItWorksImageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 750000,
+          "pattern": "^(https://.*|data:image/.*|/src/assets/images/[a-zA-Z0-9_.-]+)$"
+        },
+        "soulmateImageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 750000,
+          "pattern": "^(https://.*|data:image/.*|/src/assets/images/[a-zA-Z0-9_.-]+)$"
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Up to 12 curated sanctuary gallery items ({ id, url, caption })."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["visibility", "updatedByEmail", "updatedAt"]
+    },
+    "SiteThemeSettings": {
+      "title": "SiteThemeSettings",
+      "description": "Admin-controlled sitewide light/dark mode preference.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["mode", "visibility", "updatedByEmail", "updatedAt"]
+    },
+    "ProfilePost": {
+      "title": "ProfilePost",
+      "description": "Personal profile publication with photo or video uploaded by any authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "authorSign": {
+          "type": "string",
+          "enum": ["Áries", "Touro", "Gêmeos", "Câncer", "Leão", "Virgem", "Libra", "Escorpião", "Sagitário", "Capricórnio", "Aquário", "Peixes"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 750000
+        },
+        "repostOfPostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "repostOfUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "repostOfAuthorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "repostOfAuthorPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "repostOfAuthorSign": {
+          "type": "string",
+          "enum": ["Áries", "Touro", "Gêmeos", "Câncer", "Leão", "Virgem", "Libra", "Escorpião", "Sagitário", "Capricórnio", "Aquário", "Peixes"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "authorName", "content", "visibility", "createdAt", "updatedAt"]
+    },
+    "ProfilePostComment": {
+      "title": "ProfilePostComment",
+      "description": "Comment on a user's profile publication.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "authorSign": {
+          "type": "string",
+          "enum": ["Áries", "Touro", "Gêmeos", "Câncer", "Leão", "Virgem", "Libra", "Escorpião", "Sagitário", "Capricórnio", "Aquário", "Peixes"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "authorName", "text", "createdAt"]
+    },
+    "ProfilePostLike": {
+      "title": "ProfilePostLike",
+      "description": "Like reaction by an authenticated user on a profile publication.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Delegated administrator role granted by an existing admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "grantedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedByEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "grantedByUid", "grantedByEmail", "createdAt"]
+    },
+    "RadioStationDoc": {
+      "title": "RadioStationDoc",
+      "description": "Admin-curated custom sacred radio station, mantra, prayer, or HTTPS audio stream.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "tradition": {
+          "type": "string",
+          "enum": ["Magia & Oráculo", "Mantras", "Candomblé", "Umbanda", "Espiritismo", "Cristianismo", "Outras Religiões", "Mantras & Oriente", "Umbanda & Candomblé", "Judaísmo & Sufismo", "Xamanismo & Natureza", "Frequências de Cura"]
+        },
+        "traditionDetail": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "frequencyLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "baseHz": {
+          "type": "number"
+        },
+        "soundProfile": {
+          "type": "string",
+          "enum": ["mantra", "organ", "atabaque", "piano", "sufi", "niggun", "flute", "solfeggio"]
+        },
+        "mantraTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "mantraOriginal": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "mantraText": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "mantraMeaning": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "streamUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://.*$"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 750000,
+          "pattern": "^(https://.*|data:image/.*)$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "tradition", "traditionDetail", "subtitle", "frequencyLabel", "baseHz", "soundProfile", "mantraTitle", "mantraText", "mantraMeaning", "visibility", "createdByUid", "createdByEmail", "createdAt", "updatedAt"]
+    },
+    "AdminBroadcast": {
+      "title": "AdminBroadcast",
+      "description": "Global announcement sent by an administrator to all portal users.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 500
+        },
+        "targetSection": {
+          "type": "string",
+          "enum": ["#inicio", "#cartomantes", "#comunidade", "#radio", "#alma-gemea", "#presenca", "#trabalhe-conosco"]
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "message", "senderUid", "senderName", "visibility", "createdAt"]
+    },
+    "CartomanteFeedback": {
+      "title": "CartomanteFeedback",
+      "description": "Authenticated client feedback and star rating about a consultation with a registered cartomante (no PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "authorSign": {
+          "type": "string",
+          "enum": ["Áries", "Touro", "Gêmeos", "Câncer", "Leão", "Virgem", "Libra", "Escorpião", "Sagitário", "Capricórnio", "Aquário", "Peixes"]
+        },
+        "cartomanteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "consultationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["chat", "audio", "video", "email", "whatsapp"]
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "authorName", "cartomanteId", "cartomanteName", "channel", "rating", "comment", "visibility", "createdAt", "updatedAt"]
+    },
+    "CartomanteAccess": {
+      "title": "CartomanteAccess",
+      "description": "Verified link between an authenticated cartomante UID and her accredited cartomante profile document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "cartomanteId", "cartomanteName", "createdAt", "updatedAt"]
+    },
+    "StaffChatMessage": {
+      "title": "StaffChatMessage",
+      "description": "Private real-time chat message accessible strictly by accredited cartomantes and administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderPhoto": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["admin", "cartomante"]
+        },
+        "cartomanteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "UserWallet": {
+      "title": "UserWallet",
+      "description": "User virtual Porta-Moedas wallet balance, bonus minutes, and total spent.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "balanceBRL": {
+          "type": "number"
+        },
+        "bonusMinutes": {
+          "type": "integer"
+        },
+        "totalSpentBRL": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "balanceBRL", "bonusMinutes", "totalSpentBRL", "updatedAt"]
+    },
+    "PaymentOrder": {
+      "title": "PaymentOrder",
+      "description": "PIX checkout order for direct cartomante package consultations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["pacote_minutos", "consulta_direta"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["pix"]
+        },
+        "amountBRL": {
+          "type": "number"
+        },
+        "minutesGranted": {
+          "type": "integer"
+        },
+        "installments": {
+          "type": "integer"
+        },
+        "pixCode": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pago", "aguardando_pagamento", "cancelado"]
+        },
+        "consultationId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "cartomanteOwnerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientPixKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "recipientPixKeyType": {
+          "type": "string",
+          "enum": ["cpf_cnpj", "email", "telefone", "aleatoria"]
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "userEmail", "userName", "kind", "paymentMethod", "amountBRL", "minutesGranted", "installments", "status", "description", "createdAt", "updatedAt"]
+    },
+    "CartomantePayoutAccount": {
+      "title": "CartomantePayoutAccount",
+      "description": "Cartomante manual direct PIX key and custom PIX Copia e Cola billing code isolated from unauthenticated reads.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cartomanteId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pixKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "pixKeyType": {
+          "type": "string",
+          "enum": ["cpf_cnpj", "email", "telefone", "aleatoria"]
+        },
+        "pixBeneficiaryName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "pixCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "pixBillingCode": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "pixKeys": {
+          "type": "array",
+          "description": "Up to 5 saved PIX keys (type, value, optional beneficiaryName and billingCode) stored in the cartomante profile."
+        },
+        "acceptedMethods": {
+          "type": "array",
+          "description": "Payment method enabled by the cartomante for direct consultations (pix)."
+        },
+        "paymentInstructions": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["checkout_only"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "cartomanteId", "ownerUid", "pixKey", "pixKeyType", "pixBeneficiaryName", "visibility", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile storing private email, photo, bio, zodiac sign, and visit metadata."
+    },
+    "/presence/{userId}": {
+      "schema": { "$ref": "#/entities/SanctuaryPresence" },
+      "description": "Non-PII presence directory showing active and recent sanctuary visitors with profile photos and zodiac sign."
+    },
+    "/accessLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AccessLog" },
+      "description": "Audit log of every user entry (entrada) and exit (saida) event."
+    },
+    "/readings/{readingId}": {
+      "schema": { "$ref": "#/entities/TarotReading" },
+      "description": "Saved 3-card mystical Tarot readings created by authenticated users."
+    },
+    "/cartomantes/{cartomanteId}": {
+      "schema": { "$ref": "#/entities/CartomanteProfileDoc" },
+      "description": "Public cartomante specialist profiles managed exclusively by admin (photos, pricing, community permission)."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SitePricingSettings" },
+      "description": "Admin-only site settings such as objective question pricing (pricing) and site profile/hero photos (branding)."
+    },
+    "/consultations/{consultationId}": {
+      "schema": { "$ref": "#/entities/ConsultationRequest" },
+      "description": "24h cartomancy consultation requests with pricing packages and chat/audio/video/WhatsApp channel."
+    },
+    "/consultations/{consultationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConsultationMessage" },
+      "description": "Real-time chat messages inside a specific consultation."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public spiritual community feed posts created exclusively by admin or admin-authorized cartomantes."
+    },
+    "/communityPosts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/CommunityLike" },
+      "description": "Likes/support reactions on community posts."
+    },
+    "/communityPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Comments from authenticated users on community posts."
+    },
+    "/profilePosts/{postId}": {
+      "schema": { "$ref": "#/entities/ProfilePost" },
+      "description": "Personal profile publications with photos and videos created by each authenticated user."
+    },
+    "/profilePosts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/ProfilePostLike" },
+      "description": "Likes on profile publications."
+    },
+    "/profilePosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ProfilePostComment" },
+      "description": "Comments on profile publications."
+    },
+    "/cartomanteApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/CartomanteApplication" },
+      "description": "Work-with-us cartomante applications with experience and screening answers; admin approval required."
+    },
+    "/soulmateProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/SoulmateProfile" },
+      "description": "Public soulmate match profile cards for verified sanctuary members."
+    },
+    "/soulmateSwipes/{swipeId}": {
+      "schema": { "$ref": "#/entities/SoulmateSwipe" },
+      "description": "Swipe/like actions between members."
+    },
+    "/soulmateMatches/{matchId}": {
+      "schema": { "$ref": "#/entities/SoulmateMatch" },
+      "description": "Confirmed mutual soulmate matches."
+    },
+    "/soulmateMatches/{matchId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SoulmateMessage" },
+      "description": "Real-time soulmate chat messages inside a confirmed match."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Delegated administrators authorized by the primary or existing admins."
+    },
+    "/radioStations/{stationId}": {
+      "schema": { "$ref": "#/entities/RadioStationDoc" },
+      "description": "Admin-managed sacred radio stations, mantras, prayers, and spiritual audio channels."
+    },
+    "/adminBroadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/AdminBroadcast" },
+      "description": "Global broadcast notifications sent by administrators to all portal users."
+    },
+    "/cartomanteFeedbacks/{feedbackId}": {
+      "schema": { "$ref": "#/entities/CartomanteFeedback" },
+      "description": "Public user reviews and star ratings about consultations with registered cartomantes."
+    },
+    "/cartomanteAccess/{userId}": {
+      "schema": { "$ref": "#/entities/CartomanteAccess" },
+      "description": "Server-verified cartomante access links used to gate staff-only resources."
+    },
+    "/staffChatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/StaffChatMessage" },
+      "description": "Private real-time chat room exclusively for accredited cartomantes and administrators."
+    },
+    "/userWallets/{userId}": {
+      "schema": { "$ref": "#/entities/UserWallet" },
+      "description": "Authenticated user Porta-Moedas credit balance and bonus consultation minutes."
+    },
+    "/paymentOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/PaymentOrder" },
+      "description": "Payment transactions (PIX, masked card brand/last4, Boleto) for direct cartomante package consultations."
+    },
+    "/cartomantePayouts/{cartomanteId}": {
+      "schema": { "$ref": "#/entities/CartomantePayoutAccount" },
+      "description": "Cartomante PIX key and bank/digital card payout account accessible by owner, admin, and authenticated clients at checkout."
+    }
+  }
+}

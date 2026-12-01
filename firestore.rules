@@ -1,0 +1,1622 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPairId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isPrimaryAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'eujefferson777@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isCartomanteStaff() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/cartomanteAccess/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/cartomantes/$(get(/databases/$(database)/documents/cartomanteAccess/$(request.auth.uid)).data.cartomanteId))
+        && get(/databases/$(database)/documents/cartomantes/$(get(/databases/$(database)/documents/cartomanteAccess/$(request.auth.uid)).data.cartomanteId)).data.ownerUid == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 256
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 100000))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('sign' in data) || data.sign in ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'])
+        && data.status in ['online', 'offline']
+        && data.visitCount is int
+        && data.visitCount >= 1
+        && data.lastEntryAt is timestamp
+        && (!('lastExitAt' in data) || data.lastExitAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPresence(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 100000))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('sign' in data) || data.sign in ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'])
+        && data.status in ['online', 'offline']
+        && data.visibility == 'public'
+        && data.lastEntryAt is timestamp
+        && (!('lastExitAt' in data) || data.lastExitAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccessLog(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && data.userEmail is string
+        && data.userEmail.size() >= 3
+        && data.userEmail.size() <= 256
+        && data.userName is string
+        && data.userName.size() >= 1
+        && data.userName.size() <= 120
+        && (!('userPhoto' in data) || (data.userPhoto is string && data.userPhoto.size() <= 100000))
+        && data.eventType in ['entrada', 'saida']
+        && data.status in ['ativo', 'encerrado']
+        && data.deviceInfo is string
+        && data.deviceInfo.size() >= 1
+        && data.deviceInfo.size() <= 120
+        && data.enteredAt is timestamp
+        && (!('exitedAt' in data) || data.exitedAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTarotReading(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && data.userName is string
+        && data.userName.size() >= 1
+        && data.userName.size() <= 120
+        && data.question is string
+        && data.question.size() >= 3
+        && data.question.size() <= 400
+        && data.cards is list
+        && data.cards.size() == 3
+        && data.cards[0] is string && data.cards[0].size() <= 60
+        && data.cards[1] is string && data.cards[1].size() <= 60
+        && data.cards[2] is string && data.cards[2].size() <= 60
+        && data.oracleName is string
+        && data.oracleName.size() >= 2
+        && data.oracleName.size() <= 80
+        && data.readingSummary is string
+        && data.readingSummary.size() >= 10
+        && data.readingSummary.size() <= 800
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCartomante(data, cartomanteId) {
+      return data.id is string
+        && data.id == cartomanteId
+        && isValidId(data.id)
+        && data.ownerUid is string
+        && isValidId(data.ownerUid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.specialty in ['Tarot', 'Baralho Cigano', 'Astrologia', 'Vidência', 'Numerologia', 'Runas & Aura']
+        && data.experience is string && data.experience.size() >= 2 && data.experience.size() <= 80
+        && data.availability is string && data.availability.size() >= 2 && data.availability.size() <= 80
+        && (!('statusBadge' in data) || data.statusBadge in ['online', 'em_consulta', 'indisponivel'])
+        && (!('totalConsultations' in data) || (data.totalConsultations is int && data.totalConsultations >= 0 && data.totalConsultations <= 1000000))
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 500
+        && data.modalities is list
+        && data.modalities.size() >= 1 && data.modalities.size() <= 6
+        && data.modalities[0] is string && data.modalities[0].size() <= 60
+        && data.whatsappLink is string
+        && data.whatsappLink.size() >= 10 && data.whatsappLink.size() <= 256
+        && data.whatsappLink.matches('^https://(wa\\.me|api\\.whatsapp\\.com)/.*$')
+        && (!('pricePerMinuteBRL' in data) || (data.pricePerMinuteBRL is number && data.pricePerMinuteBRL >= 1 && data.pricePerMinuteBRL <= 500))
+        && (!('emailConsultationPriceBRL' in data) || (data.emailConsultationPriceBRL is number && data.emailConsultationPriceBRL >= 1 && data.emailConsultationPriceBRL <= 5000))
+        && data.fullReadingPrice is number && data.fullReadingPrice >= 1 && data.fullReadingPrice <= 5000
+        && data.singleQuestionPrice is number && data.singleQuestionPrice >= 1 && data.singleQuestionPrice <= 5000
+        && data.threeQuestionsPrice is number && data.threeQuestionsPrice >= 1 && data.threeQuestionsPrice <= 5000
+        && data.supportsChat is bool
+        && data.supportsAudio is bool
+        && data.supportsVideo is bool
+        && (!('supportsEmail' in data) || data.supportsEmail is bool)
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 100000))
+        && (!('canPublishCommunity' in data) || data.canPublishCommunity is bool)
+        && (!('hasDirectPix' in data) || data.hasDirectPix is bool)
+        && (!('hasCardPayout' in data) || data.hasCardPayout is bool)
+        && (!('adFeeMonthlyBRL' in data) || (data.adFeeMonthlyBRL is number && data.adFeeMonthlyBRL >= 1 && data.adFeeMonthlyBRL <= 500))
+        && (!('adFeeStatus' in data) || data.adFeeStatus in ['pendente', 'aguardando_aprovacao', 'ativo', 'vencido'])
+        && (!('adFeePaidUntil' in data) || data.adFeePaidUntil is timestamp)
+        && (!('adFeeLastReportedAt' in data) || data.adFeeLastReportedAt is timestamp)
+        && (!('adFeeLastApprovedAt' in data) || data.adFeeLastApprovedAt is timestamp)
+        && (!('adFeePaymentNote' in data) || (data.adFeePaymentNote is string && data.adFeePaymentNote.size() <= 200))
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPricingSettings(data) {
+      return data.singleQuestionPrice is number && data.singleQuestionPrice >= 1 && data.singleQuestionPrice <= 5000
+        && data.threeQuestionsPrice is number && data.threeQuestionsPrice >= 1 && data.threeQuestionsPrice <= 5000
+        && data.visibility == 'public'
+        && data.updatedByEmail is string && data.updatedByEmail.size() >= 3 && data.updatedByEmail.size() <= 256
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBrandingImageUrl(val, maxLen) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= maxLen
+        && val.matches('^(https://.*|data:image/.*|/src/assets/images/[a-zA-Z0-9_.-]+)$');
+    }
+
+    function isValidGalleryEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['id', 'url'])
+        && entry.keys().hasOnly(['id', 'url', 'caption'])
+        && entry.id is string && entry.id.size() >= 1 && entry.id.size() <= 60
+        && isValidBrandingImageUrl(entry.url, 350000)
+        && (!('caption' in entry) || (entry.caption is string && entry.caption.size() <= 120));
+    }
+
+    function isValidBrandingSettings(data) {
+      return (!('heroImageUrl' in data) || isValidBrandingImageUrl(data.heroImageUrl, 750000))
+        && (!('brandPhotoUrl' in data) || isValidBrandingImageUrl(data.brandPhotoUrl, 150000))
+        && (!('radioImageUrl' in data) || isValidBrandingImageUrl(data.radioImageUrl, 750000))
+        && (!('communityImageUrl' in data) || isValidBrandingImageUrl(data.communityImageUrl, 750000))
+        && (!('howItWorksImageUrl' in data) || isValidBrandingImageUrl(data.howItWorksImageUrl, 750000))
+        && (!('soulmateImageUrl' in data) || isValidBrandingImageUrl(data.soulmateImageUrl, 750000))
+        && (!('galleryImages' in data) || (
+          data.galleryImages is list
+          && data.galleryImages.size() <= 12
+          && (data.galleryImages.size() < 1 || isValidGalleryEntry(data.galleryImages[0]))
+          && (data.galleryImages.size() < 2 || isValidGalleryEntry(data.galleryImages[1]))
+          && (data.galleryImages.size() < 3 || isValidGalleryEntry(data.galleryImages[2]))
+          && (data.galleryImages.size() < 4 || isValidGalleryEntry(data.galleryImages[3]))
+          && (data.galleryImages.size() < 5 || isValidGalleryEntry(data.galleryImages[4]))
+          && (data.galleryImages.size() < 6 || isValidGalleryEntry(data.galleryImages[5]))
+          && (data.galleryImages.size() < 7 || isValidGalleryEntry(data.galleryImages[6]))
+          && (data.galleryImages.size() < 8 || isValidGalleryEntry(data.galleryImages[7]))
+          && (data.galleryImages.size() < 9 || isValidGalleryEntry(data.galleryImages[8]))
+          && (data.galleryImages.size() < 10 || isValidGalleryEntry(data.galleryImages[9]))
+          && (data.galleryImages.size() < 11 || isValidGalleryEntry(data.galleryImages[10]))
+          && (data.galleryImages.size() < 12 || isValidGalleryEntry(data.galleryImages[11]))
+        ))
+        && data.visibility == 'public'
+        && data.updatedByEmail is string && data.updatedByEmail.size() >= 3 && data.updatedByEmail.size() <= 256
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdSenseSettings(data) {
+      return data.enabled is bool
+        && data.showHouseFallback is bool
+        && data.clientId is string && data.clientId.size() >= 10 && data.clientId.size() <= 40 && data.clientId.matches('^ca-pub-[0-9]+$')
+        && data.displaySlot is string && data.displaySlot.size() <= 30 && data.displaySlot.matches('^[0-9]*$')
+        && data.inArticleSlot is string && data.inArticleSlot.size() <= 30 && data.inArticleSlot.matches('^[0-9]*$')
+        && data.inFeedSlot is string && data.inFeedSlot.size() <= 30 && data.inFeedSlot.matches('^[0-9]*$')
+        && data.multiplexSlot is string && data.multiplexSlot.size() <= 30 && data.multiplexSlot.matches('^[0-9]*$')
+        && data.visibility == 'public'
+        && data.updatedByEmail is string && data.updatedByEmail.size() >= 3 && data.updatedByEmail.size() <= 256
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidThemeSettings(data) {
+      return data.mode in ['light', 'dark']
+        && data.visibility == 'public'
+        && data.updatedByEmail is string && data.updatedByEmail.size() >= 3 && data.updatedByEmail.size() <= 256
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsultation(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && data.userEmail is string
+        && data.userEmail.size() >= 3
+        && data.userEmail.size() <= 256
+        && (!('replyEmail' in data) || (data.replyEmail is string && data.replyEmail.size() >= 5 && data.replyEmail.size() <= 256 && data.replyEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')))
+        && data.userName is string
+        && data.userName.size() >= 1
+        && data.userName.size() <= 120
+        && data.cartomanteId is string
+        && isValidId(data.cartomanteId)
+        && data.cartomanteOwnerUid is string
+        && isValidId(data.cartomanteOwnerUid)
+        && data.cartomanteName is string
+        && data.cartomanteName.size() >= 2
+        && data.cartomanteName.size() <= 80
+        && data.modality is string
+        && data.modality.size() >= 2
+        && data.modality.size() <= 80
+        && data.packageType in ['por_minuto', 'pacote_15', 'pacote_30', 'pacote_60', '1_pergunta', '3_perguntas', 'jogo_completo', 'email_resposta']
+        && data.priceBRL is number && data.priceBRL >= 1 && data.priceBRL <= 5000
+        && (!('minutesIncluded' in data) || (data.minutesIncluded is int && data.minutesIncluded >= 0 && data.minutesIncluded <= 600))
+        && (!('paymentMethod' in data) || data.paymentMethod in ['pix', 'credito', 'boleto', 'carteira'])
+        && (!('paymentStatus' in data) || data.paymentStatus in ['pago', 'aguardando_pagamento', 'cancelado'])
+        && (!('paymentOrderId' in data) || (data.paymentOrderId is string && isValidId(data.paymentOrderId)))
+        && (!('approvedAt' in data) || data.approvedAt is timestamp)
+        && (!('sessionStartedAt' in data) || data.sessionStartedAt is timestamp)
+        && (!('sessionEndedAt' in data) || data.sessionEndedAt is timestamp)
+        && data.channel in ['chat', 'audio', 'video', 'email', 'whatsapp']
+        && data.topic is string
+        && data.topic.size() >= 5
+        && data.topic.size() <= 300
+        && data.status in ['solicitada', 'em_atendimento', 'concluida']
+        && (!('lastMessageText' in data) || (data.lastMessageText is string && data.lastMessageText.size() >= 1 && data.lastMessageText.size() <= 140))
+        && (!('lastMessageSenderUid' in data) || (data.lastMessageSenderUid is string && isValidId(data.lastMessageSenderUid)))
+        && (!('lastMessageSenderName' in data) || (data.lastMessageSenderName is string && data.lastMessageSenderName.size() >= 1 && data.lastMessageSenderName.size() <= 120))
+        && (!('lastMessageAt' in data) || data.lastMessageAt is timestamp)
+        && (!('clientLastReadAt' in data) || data.clientLastReadAt is timestamp)
+        && (!('cartomanteLastReadAt' in data) || data.cartomanteLastReadAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsultationMessage(data) {
+      return data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.consultationOwnerUid is string
+        && isValidId(data.consultationOwnerUid)
+        && data.cartomanteOwnerUid is string
+        && isValidId(data.cartomanteOwnerUid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderRole in ['cliente', 'cartomante']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && (!('cartomanteId' in data) || (data.cartomanteId is string && isValidId(data.cartomanteId)))
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!('authorPhoto' in data) || (data.authorPhoto is string && data.authorPhoto.size() <= 100000))
+        && data.authorRole in ['Membro', 'Cartomante']
+        && data.category in ['Reflexão', 'Depoimento', 'Dúvida Oracular', 'Energia do Dia']
+        && data.content is string && data.content.size() >= 3 && data.content.size() <= 600
+        && (!('mediaType' in data) || data.mediaType in ['image', 'video'])
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() >= 5 && data.mediaUrl.size() <= 750000 && data.mediaUrl.matches('^(https://.*|data:(image|video)/.*)$')))
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityComment(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!('authorPhoto' in data) || (data.authorPhoto is string && data.authorPhoto.size() <= 100000))
+        && data.authorRole in ['Membro', 'Cartomante']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProfilePost(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!('authorPhoto' in data) || (data.authorPhoto is string && data.authorPhoto.size() <= 100000))
+        && (!('authorSign' in data) || data.authorSign in ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'])
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 600
+        && (!('mediaType' in data) || data.mediaType in ['image', 'video'])
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() >= 5 && data.mediaUrl.size() <= 750000 && data.mediaUrl.matches('^(https://.*|data:(image|video)/.*)$')))
+        && (!('repostOfPostId' in data) || (data.repostOfPostId is string && isValidId(data.repostOfPostId)))
+        && (!('repostOfUid' in data) || (data.repostOfUid is string && isValidId(data.repostOfUid)))
+        && (!('repostOfAuthorName' in data) || (data.repostOfAuthorName is string && data.repostOfAuthorName.size() >= 1 && data.repostOfAuthorName.size() <= 120))
+        && (!('repostOfAuthorPhoto' in data) || (data.repostOfAuthorPhoto is string && data.repostOfAuthorPhoto.size() <= 100000))
+        && (!('repostOfAuthorSign' in data) || data.repostOfAuthorSign in ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'])
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfileComment(data) {
+      return data.uid is string
+        && isValidId(data.uid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!('authorPhoto' in data) || (data.authorPhoto is string && data.authorPhoto.size() <= 100000))
+        && (!('authorSign' in data) || data.authorSign in ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'])
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCartomanteApplication(data, applicationId) {
+      return data.id is string
+        && data.id == applicationId
+        && isValidId(data.id)
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 256
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() >= 5 && data.contactEmail.size() <= 256))
+        && data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 80
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 100000))
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.specialty in ['Tarot', 'Baralho Cigano', 'Astrologia', 'Vidência', 'Numerologia', 'Runas & Aura']
+        && data.experienceYears is string && data.experienceYears.size() >= 2 && data.experienceYears.size() <= 80
+        && data.experienceSummary is string && data.experienceSummary.size() >= 15 && data.experienceSummary.size() <= 600
+        && data.questionApproach is string && data.questionApproach.size() >= 10 && data.questionApproach.size() <= 500
+        && data.questionMotivation is string && data.questionMotivation.size() >= 10 && data.questionMotivation.size() <= 500
+        && data.questionEthics is string && data.questionEthics.size() >= 10 && data.questionEthics.size() <= 500
+        && data.availability is string && data.availability.size() >= 2 && data.availability.size() <= 80
+        && data.whatsappLink is string && data.whatsappLink.size() >= 10 && data.whatsappLink.size() <= 256
+        && data.whatsappLink.matches('^https://(wa\\.me|api\\.whatsapp\\.com)/.*$')
+        && data.fullReadingPrice is number && data.fullReadingPrice >= 40 && data.fullReadingPrice <= 5000
+        && (!('pixKey' in data) || (data.pixKey is string && data.pixKey.size() >= 3 && data.pixKey.size() <= 140))
+        && (!('pixKeyType' in data) || data.pixKeyType in ['cpf_cnpj', 'email', 'telefone', 'aleatoria'])
+        && (!('pixBeneficiaryName' in data) || (data.pixBeneficiaryName is string && data.pixBeneficiaryName.size() >= 2 && data.pixBeneficiaryName.size() <= 120))
+        && (!('payoutBankName' in data) || (data.payoutBankName is string && data.payoutBankName.size() >= 2 && data.payoutBankName.size() <= 80))
+        && (!('payoutAccountType' in data) || data.payoutAccountType in ['cartao_digital', 'corrente', 'poupanca'])
+        && (!('payoutBankBranch' in data) || (data.payoutBankBranch is string && data.payoutBankBranch.size() >= 1 && data.payoutBankBranch.size() <= 20))
+        && (!('payoutBankAccount' in data) || (data.payoutBankAccount is string && data.payoutBankAccount.size() >= 2 && data.payoutBankAccount.size() <= 40))
+        && (!('cardPayoutLink' in data) || (data.cardPayoutLink is string && data.cardPayoutLink.size() >= 10 && data.cardPayoutLink.size() <= 300 && data.cardPayoutLink.matches('^https://.*$')))
+        && (!('paymentConfirmationMethod' in data) || data.paymentConfirmationMethod == 'pix')
+        && (!('adFeeAccepted' in data) || data.adFeeAccepted is bool)
+        && (!('adFeeMonthlyBRL' in data) || (data.adFeeMonthlyBRL is number && data.adFeeMonthlyBRL >= 1 && data.adFeeMonthlyBRL <= 500))
+        && (!('adFeePaymentStatus' in data) || data.adFeePaymentStatus in ['aguardando_pagamento', 'aguardando_aprovacao', 'aprovado'])
+        && (!('adFeePixReceiptNote' in data) || (data.adFeePixReceiptNote is string && data.adFeePixReceiptNote.size() <= 200))
+        && data.status in ['pendente', 'aprovada', 'recusada']
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300))
+        && (!('reviewedByEmail' in data) || (data.reviewedByEmail is string && data.reviewedByEmail.size() >= 3 && data.reviewedByEmail.size() <= 256))
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
+        && (!('approvedCartomanteId' in data) || (data.approvedCartomanteId is string && isValidId(data.approvedCartomanteId)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoulmateProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 100000))
+        && data.sign in ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes']
+        && data.element in ['Fogo', 'Terra', 'Ar', 'Água']
+        && data.intention in ['Alma Gêmea', 'Conexão Espiritual', 'Amizade Mística', 'Relacionamento Sério']
+        && data.cityOrRegion is string && data.cityOrRegion.size() >= 2 && data.cityOrRegion.size() <= 80
+        && data.bio is string && data.bio.size() >= 5 && data.bio.size() <= 300
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoulmateSwipe(data, swipeId) {
+      return data.id is string
+        && data.id == swipeId
+        && isValidPairId(data.id)
+        && data.fromUid is string && isValidId(data.fromUid)
+        && data.toUid is string && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.action in ['like', 'pass']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSoulmateMatch(data, matchId) {
+      return data.id is string
+        && data.id == matchId
+        && isValidPairId(data.id)
+        && data.user1Uid is string && isValidId(data.user1Uid)
+        && data.user2Uid is string && isValidId(data.user2Uid)
+        && data.user1Uid != data.user2Uid
+        && data.user1Name is string && data.user1Name.size() >= 1 && data.user1Name.size() <= 120
+        && data.user2Name is string && data.user2Name.size() >= 1 && data.user2Name.size() <= 120
+        && (!('user1Photo' in data) || (data.user1Photo is string && data.user1Photo.size() <= 100000))
+        && (!('user2Photo' in data) || (data.user2Photo is string && data.user2Photo.size() <= 100000))
+        && data.compatibilityScore is number && data.compatibilityScore >= 60 && data.compatibilityScore <= 100
+        && (!('lastMessageText' in data) || (data.lastMessageText is string && data.lastMessageText.size() >= 1 && data.lastMessageText.size() <= 140))
+        && (!('lastMessageSenderUid' in data) || (data.lastMessageSenderUid is string && isValidId(data.lastMessageSenderUid)))
+        && (!('lastMessageAt' in data) || data.lastMessageAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoulmateMessage(data) {
+      return data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.matchUser1Uid is string && isValidId(data.matchUser1Uid)
+        && data.matchUser2Uid is string && isValidId(data.matchUser2Uid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && (!('senderPhoto' in data) || (data.senderPhoto is string && data.senderPhoto.size() <= 100000))
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (PII isolated strictly to owner or verified admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'email', 'displayName', 'status', 'visitCount', 'lastEntryAt', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'bio', 'sign', 'status', 'visitCount', 'lastEntryAt', 'lastExitAt', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().status == 'online'
+        && incoming().visitCount == 1
+        && incoming().lastEntryAt == request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'sign', 'status', 'visitCount', 'lastEntryAt', 'updatedAt'])
+            && incoming().status == 'online'
+            && incoming().lastEntryAt == request.time
+            && incoming().visitCount == existing().visitCount + 1
+          )
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'sign', 'updatedAt'])
+          )
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'online'
+          )
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastExitAt', 'updatedAt'])
+            && incoming().status == 'offline'
+            && incoming().lastExitAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 2. Sanctuary Presence (Non-PII board for authenticated sanctuary visitors)
+    match /presence/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && (resource == null || existing().visibility == 'public')));
+      allow list: if isAdmin() || (isSignedIn() && existing().visibility == 'public');
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'displayName', 'status', 'visibility', 'lastEntryAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'photoURL', 'bio', 'sign', 'status', 'visibility', 'lastEntryAt', 'lastExitAt', 'updatedAt'])
+        && isValidPresence(incoming(), userId)
+        && incoming().status == 'online'
+        && incoming().lastEntryAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidPresence(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'sign', 'status', 'lastEntryAt', 'updatedAt'])
+            && incoming().status == 'online'
+            && incoming().lastEntryAt == request.time
+          )
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'sign', 'updatedAt'])
+          )
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'online'
+          )
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastExitAt', 'updatedAt'])
+            && incoming().status == 'offline'
+            && incoming().lastExitAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 3. Access Logs (Every entry and exit event; listing restricted strictly to admin)
+    match /accessLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (isSignedIn() && (resource == null || existing().uid == request.auth.uid)));
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'userEmail', 'userName', 'eventType', 'status', 'deviceInfo', 'enteredAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'userEmail', 'userName', 'userPhoto', 'eventType', 'status', 'deviceInfo', 'enteredAt', 'exitedAt', 'updatedAt'])
+        && isValidAccessLog(incoming())
+        && incoming().eventType == 'entrada'
+        && incoming().status == 'ativo'
+        && incoming().enteredAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidAccessLog(incoming())
+        && incoming().uid == existing().uid
+        && incoming().userEmail == existing().userEmail
+        && incoming().enteredAt == existing().enteredAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().uid == request.auth.uid
+            && existing().status == 'ativo'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+          )
+          || (
+            existing().uid == request.auth.uid
+            && existing().status == 'ativo'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['eventType', 'status', 'exitedAt', 'updatedAt'])
+            && incoming().eventType == 'saida'
+            && incoming().status == 'encerrado'
+            && incoming().exitedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 4. Tarot Readings
+    match /readings/{readingId} {
+      allow get: if isValidId(readingId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(readingId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'userName', 'question', 'cards', 'oracleName', 'readingSummary', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'userName', 'question', 'cards', 'oracleName', 'readingSummary', 'createdAt'])
+        && isValidTarotReading(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(readingId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+    }
+
+    // 5. Real Cartomantes Profiles (Admin-ONLY create, update, photo, pricing, permissions, delete)
+    match /cartomantes/{cartomanteId} {
+      allow get: if isValidId(cartomanteId) && (resource == null || existing().visibility == 'public');
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isAdmin()
+        && isValidId(cartomanteId)
+        && incoming().keys().hasAll(['id', 'ownerUid', 'name', 'title', 'specialty', 'experience', 'availability', 'description', 'modalities', 'whatsappLink', 'fullReadingPrice', 'singleQuestionPrice', 'threeQuestionsPrice', 'supportsChat', 'supportsAudio', 'supportsVideo', 'canPublishCommunity', 'visibility', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerUid', 'name', 'title', 'specialty', 'experience', 'availability', 'statusBadge', 'totalConsultations', 'description', 'modalities', 'whatsappLink', 'pricePerMinuteBRL', 'emailConsultationPriceBRL', 'fullReadingPrice', 'singleQuestionPrice', 'threeQuestionsPrice', 'supportsChat', 'supportsAudio', 'supportsVideo', 'supportsEmail', 'photoURL', 'canPublishCommunity', 'hasDirectPix', 'hasCardPayout', 'adFeeMonthlyBRL', 'adFeeStatus', 'adFeePaidUntil', 'adFeeLastReportedAt', 'adFeeLastApprovedAt', 'adFeePaymentNote', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidCartomante(incoming(), cartomanteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(cartomanteId)
+        && isValidCartomante(incoming(), cartomanteId)
+        && incoming().keys().hasOnly(['id', 'ownerUid', 'name', 'title', 'specialty', 'experience', 'availability', 'statusBadge', 'totalConsultations', 'description', 'modalities', 'whatsappLink', 'pricePerMinuteBRL', 'emailConsultationPriceBRL', 'fullReadingPrice', 'singleQuestionPrice', 'threeQuestionsPrice', 'supportsChat', 'supportsAudio', 'supportsVideo', 'supportsEmail', 'photoURL', 'canPublishCommunity', 'hasDirectPix', 'hasCardPayout', 'adFeeMonthlyBRL', 'adFeeStatus', 'adFeePaidUntil', 'adFeeLastReportedAt', 'adFeeLastApprovedAt', 'adFeePaymentNote', 'visibility', 'createdAt', 'updatedAt'])
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerUid == request.auth.uid
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['hasDirectPix', 'hasCardPayout', 'photoURL', 'updatedAt'])
+              || (
+                incoming().diff(existing()).affectedKeys().hasOnly(['adFeeStatus', 'adFeeLastReportedAt', 'adFeePaymentNote', 'adFeeMonthlyBRL', 'updatedAt'])
+                && incoming().adFeeStatus == 'aguardando_aprovacao'
+                && incoming().adFeeLastReportedAt == request.time
+                && (!('adFeeMonthlyBRL' in incoming()) || incoming().adFeeMonthlyBRL == 12.99)
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(cartomanteId) && isAdmin();
+    }
+
+    // 5b. Site Settings (Admin-ONLY writes for objective question pricing and site profile/hero photos)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && (resource == null || existing().visibility == 'public');
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create, update: if isAdmin()
+        && incoming().updatedAt == request.time
+        && (
+          (
+            settingId == 'pricing'
+            && incoming().keys().hasAll(['singleQuestionPrice', 'threeQuestionsPrice', 'visibility', 'updatedByEmail', 'updatedAt'])
+            && incoming().keys().hasOnly(['singleQuestionPrice', 'threeQuestionsPrice', 'visibility', 'updatedByEmail', 'updatedAt'])
+            && isValidPricingSettings(incoming())
+          )
+          || (
+            settingId == 'branding'
+            && incoming().keys().hasAll(['visibility', 'updatedByEmail', 'updatedAt'])
+            && incoming().keys().hasOnly(['heroImageUrl', 'brandPhotoUrl', 'radioImageUrl', 'communityImageUrl', 'howItWorksImageUrl', 'soulmateImageUrl', 'galleryImages', 'visibility', 'updatedByEmail', 'updatedAt'])
+            && isValidBrandingSettings(incoming())
+          )
+          || (
+            settingId == 'adsense'
+            && incoming().keys().hasAll(['enabled', 'showHouseFallback', 'clientId', 'displaySlot', 'inArticleSlot', 'inFeedSlot', 'multiplexSlot', 'visibility', 'updatedByEmail', 'updatedAt'])
+            && incoming().keys().hasOnly(['enabled', 'showHouseFallback', 'clientId', 'displaySlot', 'inArticleSlot', 'inFeedSlot', 'multiplexSlot', 'visibility', 'updatedByEmail', 'updatedAt'])
+            && isValidAdSenseSettings(incoming())
+          )
+          || (
+            settingId == 'theme'
+            && incoming().keys().hasAll(['mode', 'visibility', 'updatedByEmail', 'updatedAt'])
+            && incoming().keys().hasOnly(['mode', 'visibility', 'updatedByEmail', 'updatedAt'])
+            && isValidThemeSettings(incoming())
+          )
+        );
+
+      allow delete: if isAdmin() && settingId == 'branding';
+    }
+
+    // 6. Consultations & Real-Time Chat Messages (Accessible by Client, Real Cartomante Owner, and Admin)
+    match /consultations/{consultationId} {
+      allow get: if isValidId(consultationId) && (
+        isAdmin() || (isSignedIn() && (resource == null || existing().uid == request.auth.uid || existing().cartomanteOwnerUid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (isSignedIn() && (existing().uid == request.auth.uid || existing().cartomanteOwnerUid == request.auth.uid));
+
+      allow create: if isVerifiedUser()
+        && isValidId(consultationId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'userEmail', 'userName', 'cartomanteId', 'cartomanteOwnerUid', 'cartomanteName', 'modality', 'packageType', 'priceBRL', 'channel', 'topic', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'userEmail', 'replyEmail', 'userName', 'cartomanteId', 'cartomanteOwnerUid', 'cartomanteName', 'modality', 'packageType', 'priceBRL', 'minutesIncluded', 'paymentMethod', 'paymentStatus', 'paymentOrderId', 'channel', 'topic', 'status', 'createdAt', 'updatedAt'])
+        && isValidConsultation(incoming())
+        && exists(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId))
+        && get(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId)).data.ownerUid == incoming().cartomanteOwnerUid
+        && incoming().status == 'solicitada'
+        && incoming().paymentMethod == 'pix'
+        && incoming().paymentStatus == 'aguardando_pagamento'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(consultationId)
+        && isValidConsultation(incoming())
+        && incoming().keys().hasOnly(['uid', 'userEmail', 'replyEmail', 'userName', 'cartomanteId', 'cartomanteOwnerUid', 'cartomanteName', 'modality', 'packageType', 'priceBRL', 'minutesIncluded', 'paymentMethod', 'paymentStatus', 'paymentOrderId', 'approvedAt', 'sessionStartedAt', 'sessionEndedAt', 'channel', 'topic', 'status', 'lastMessageText', 'lastMessageSenderUid', 'lastMessageSenderName', 'lastMessageAt', 'clientLastReadAt', 'cartomanteLastReadAt', 'createdAt', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().userEmail == existing().userEmail
+        && (!('replyEmail' in existing()) ? !('replyEmail' in incoming()) : ('replyEmail' in incoming() && incoming().replyEmail == existing().replyEmail))
+        && incoming().userName == existing().userName
+        && incoming().cartomanteId == existing().cartomanteId
+        && incoming().cartomanteOwnerUid == existing().cartomanteOwnerUid
+        && incoming().cartomanteName == existing().cartomanteName
+        && incoming().modality == existing().modality
+        && incoming().packageType == existing().packageType
+        && incoming().priceBRL == existing().priceBRL
+        && incoming().channel == existing().channel
+        && incoming().topic == existing().topic
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().cartomanteOwnerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          || (
+            existing().cartomanteOwnerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'updatedAt'])
+            && (!('paymentStatus' in existing()) || existing().paymentStatus == 'aguardando_pagamento')
+            && incoming().paymentStatus in ['pago', 'cancelado']
+          )
+          || (
+            existing().cartomanteOwnerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'approvedAt', 'updatedAt'])
+            && (!('paymentStatus' in existing()) || existing().paymentStatus == 'aguardando_pagamento')
+            && incoming().paymentStatus == 'pago'
+            && incoming().approvedAt == request.time
+          )
+          || (
+            existing().cartomanteOwnerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])
+            && (!('paymentStatus' in existing()) || existing().paymentStatus == 'aguardando_pagamento')
+            && incoming().paymentStatus in ['pago', 'cancelado']
+          )
+          || (
+            existing().cartomanteOwnerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'approvedAt', 'updatedAt'])
+            && (!('paymentStatus' in existing()) || existing().paymentStatus == 'aguardando_pagamento')
+            && incoming().paymentStatus == 'pago'
+            && incoming().approvedAt == request.time
+          )
+          || (
+            (existing().uid == request.auth.uid || existing().cartomanteOwnerUid == request.auth.uid)
+            && existing().paymentStatus == 'pago'
+            && existing().status != 'concluida'
+            && !('sessionStartedAt' in existing())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sessionStartedAt', 'updatedAt'])
+            && incoming().status == 'em_atendimento'
+            && incoming().sessionStartedAt == request.time
+          )
+          || (
+            (existing().uid == request.auth.uid || existing().cartomanteOwnerUid == request.auth.uid)
+            && existing().paymentStatus == 'pago'
+            && existing().status != 'concluida'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sessionEndedAt', 'updatedAt'])
+            && incoming().status == 'concluida'
+            && incoming().sessionEndedAt == request.time
+          )
+          || (
+            (existing().uid == request.auth.uid || existing().cartomanteOwnerUid == request.auth.uid)
+            && existing().paymentStatus == 'pago'
+            && existing().status != 'concluida'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageText', 'lastMessageSenderUid', 'lastMessageSenderName', 'lastMessageAt', 'clientLastReadAt', 'cartomanteLastReadAt', 'updatedAt'])
+            && incoming().lastMessageSenderUid == request.auth.uid
+            && incoming().lastMessageAt == request.time
+            && (!('clientLastReadAt' in incoming().diff(existing()).affectedKeys()) || (existing().uid == request.auth.uid && incoming().clientLastReadAt == request.time))
+            && (!('cartomanteLastReadAt' in incoming().diff(existing()).affectedKeys()) || (existing().cartomanteOwnerUid == request.auth.uid && incoming().cartomanteLastReadAt == request.time))
+          )
+          || (
+            existing().uid == request.auth.uid
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['clientLastReadAt', 'updatedAt'])
+            && incoming().clientLastReadAt == request.time
+          )
+          || (
+            existing().cartomanteOwnerUid == request.auth.uid
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['cartomanteLastReadAt', 'updatedAt'])
+            && incoming().cartomanteLastReadAt == request.time
+          )
+        );
+
+      allow delete: if isValidId(consultationId) && isAdmin();
+
+      // Master Gate on consultation chat messages
+      match /messages/{messageId} {
+        allow get: if isValidId(consultationId) && isValidId(messageId) && (
+          isAdmin()
+          || (isSignedIn() && get(/databases/$(database)/documents/consultations/$(consultationId)).data.uid == request.auth.uid)
+          || (isSignedIn() && get(/databases/$(database)/documents/consultations/$(consultationId)).data.cartomanteOwnerUid == request.auth.uid)
+        );
+        allow list: if isValidId(consultationId) && (
+          isAdmin()
+          || (isSignedIn() && existing().consultationOwnerUid == request.auth.uid)
+          || (isSignedIn() && existing().cartomanteOwnerUid == request.auth.uid)
+        );
+
+        allow create: if isVerifiedUser()
+          && isValidId(consultationId)
+          && isValidId(messageId)
+          && incoming().keys().hasAll(['uid', 'consultationOwnerUid', 'cartomanteOwnerUid', 'senderName', 'senderRole', 'text', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'consultationOwnerUid', 'cartomanteOwnerUid', 'senderName', 'senderRole', 'text', 'createdAt'])
+          && isValidConsultationMessage(incoming())
+          && incoming().consultationOwnerUid == get(/databases/$(database)/documents/consultations/$(consultationId)).data.uid
+          && incoming().cartomanteOwnerUid == get(/databases/$(database)/documents/consultations/$(consultationId)).data.cartomanteOwnerUid
+          && (
+            isAdmin()
+            || (
+              (
+                get(/databases/$(database)/documents/consultations/$(consultationId)).data.uid == request.auth.uid
+                || get(/databases/$(database)/documents/consultations/$(consultationId)).data.cartomanteOwnerUid == request.auth.uid
+              )
+              && get(/databases/$(database)/documents/consultations/$(consultationId)).data.paymentStatus == 'pago'
+              && get(/databases/$(database)/documents/consultations/$(consultationId)).data.status != 'concluida'
+            )
+          )
+          && incoming().createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 7. Community Posts (Admin OR Admin-authorized Cartomantes publish only), Likes & Comments (All authenticated users)
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && (resource == null || existing().visibility == 'public');
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'authorName', 'authorRole', 'category', 'content', 'visibility', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'cartomanteId', 'authorName', 'authorPhoto', 'authorRole', 'category', 'content', 'mediaType', 'mediaUrl', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidCommunityPost(incoming())
+        && (
+          isAdmin()
+          || (
+            'cartomanteId' in incoming()
+            && incoming().cartomanteId is string
+            && isValidId(incoming().cartomanteId)
+            && exists(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId))
+            && get(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId)).data.ownerUid == request.auth.uid
+            && 'canPublishCommunity' in get(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId)).data
+            && get(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId)).data.canPublishCommunity == true
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'authorName', 'authorPhoto', 'mediaType', 'mediaUrl', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(postId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+
+      match /likes/{userId} {
+        allow get: if isValidId(postId) && isValidId(userId) && isSignedIn();
+        allow list: if isValidId(postId) && isSignedIn();
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/communityPosts/$(postId))
+          && incoming().keys().hasAll(['uid', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'createdAt'])
+          && incoming().uid == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId);
+        allow list: if isValidId(postId);
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && exists(/databases/$(database)/documents/communityPosts/$(postId))
+          && incoming().uid == request.auth.uid
+          && incoming().keys().hasAll(['uid', 'authorName', 'authorRole', 'text', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'authorName', 'authorPhoto', 'authorRole', 'text', 'createdAt'])
+          && isValidCommunityComment(incoming())
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(postId) && isValidId(commentId) && (
+          isAdmin() || (isSignedIn() && existing().uid == request.auth.uid)
+        );
+        allow update: if false;
+      }
+    }
+
+    // 7b. Personal Profile Posts (Every verified user publishes on their own profile; everyone can like, comment & share)
+    match /profilePosts/{postId} {
+      allow get: if isValidId(postId) && (resource == null || existing().visibility == 'public');
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'authorName', 'content', 'visibility', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'authorName', 'authorPhoto', 'authorSign', 'content', 'mediaType', 'mediaUrl', 'repostOfPostId', 'repostOfUid', 'repostOfAuthorName', 'repostOfAuthorPhoto', 'repostOfAuthorSign', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidProfilePost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidProfilePost(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'authorPhoto', 'authorSign', 'content', 'mediaType', 'mediaUrl', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(postId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+
+      match /likes/{userId} {
+        allow get: if isValidId(postId) && isValidId(userId);
+        allow list: if isValidId(postId);
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/profilePosts/$(postId))
+          && incoming().keys().hasAll(['uid', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'createdAt'])
+          && incoming().uid == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId);
+        allow list: if isValidId(postId);
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && exists(/databases/$(database)/documents/profilePosts/$(postId))
+          && incoming().uid == request.auth.uid
+          && incoming().keys().hasAll(['uid', 'authorName', 'text', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'authorName', 'authorPhoto', 'authorSign', 'text', 'createdAt'])
+          && isValidProfileComment(incoming())
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(postId) && isValidId(commentId) && (
+          isAdmin() || (isSignedIn() && existing().uid == request.auth.uid)
+        );
+        allow update: if false;
+      }
+    }
+
+    // 8. Work-With-Us Cartomante Applications (Applicant & Admin only; only Admin can approve/reject)
+    match /cartomanteApplications/{applicationId} {
+      allow get: if isValidId(applicationId) && (isAdmin() || (isSignedIn() && (resource == null || existing().uid == request.auth.uid)));
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(applicationId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['id', 'uid', 'applicantEmail', 'applicantName', 'title', 'specialty', 'experienceYears', 'experienceSummary', 'questionApproach', 'questionMotivation', 'questionEthics', 'availability', 'whatsappLink', 'fullReadingPrice', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'uid', 'applicantEmail', 'contactEmail', 'applicantName', 'photoURL', 'title', 'specialty', 'experienceYears', 'experienceSummary', 'questionApproach', 'questionMotivation', 'questionEthics', 'availability', 'whatsappLink', 'fullReadingPrice', 'pixKey', 'pixKeyType', 'pixBeneficiaryName', 'paymentConfirmationMethod', 'adFeeAccepted', 'adFeeMonthlyBRL', 'adFeePaymentStatus', 'adFeePixReceiptNote', 'status', 'createdAt', 'updatedAt'])
+        && isValidCartomanteApplication(incoming(), applicationId)
+        && incoming().status == 'pendente'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(applicationId)
+        && isValidCartomanteApplication(incoming(), applicationId)
+        && incoming().keys().hasOnly(['id', 'uid', 'applicantEmail', 'contactEmail', 'applicantName', 'photoURL', 'title', 'specialty', 'experienceYears', 'experienceSummary', 'questionApproach', 'questionMotivation', 'questionEthics', 'availability', 'whatsappLink', 'fullReadingPrice', 'pixKey', 'pixKeyType', 'pixBeneficiaryName', 'payoutBankName', 'payoutAccountType', 'payoutBankBranch', 'payoutBankAccount', 'cardPayoutLink', 'paymentConfirmationMethod', 'adFeeAccepted', 'adFeeMonthlyBRL', 'adFeePaymentStatus', 'adFeePixReceiptNote', 'status', 'adminNote', 'reviewedByEmail', 'reviewedAt', 'approvedCartomanteId', 'createdAt', 'updatedAt'])
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(applicationId) && (
+        isAdmin()
+        || (isSignedIn() && existing().uid == request.auth.uid && existing().status == 'pendente')
+      );
+    }
+
+    // 9. Soulmate Profiles (Public within authenticated sanctuary; no PII)
+    match /soulmateProfiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || (isSignedIn() && (resource == null || existing().isActive == true)));
+      allow list: if isVerifiedUser() && (isAdmin() || existing().isActive == true || existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'displayName', 'sign', 'element', 'intention', 'cityOrRegion', 'bio', 'isActive', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'photoURL', 'sign', 'element', 'intention', 'cityOrRegion', 'bio', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidSoulmateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidSoulmateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'sign', 'element', 'intention', 'cityOrRegion', 'bio', 'isActive', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isAdmin() || isOwner(userId));
+    }
+
+    // 10. Soulmate Swipes (Deterministic sender_target ID; private to participants & admin)
+    match /soulmateSwipes/{swipeId} {
+      allow get: if isValidPairId(swipeId) && isVerifiedUser() && (
+        resource == null || isAdmin() || existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() || existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidPairId(swipeId)
+        && swipeId == incoming().fromUid + '_' + incoming().toUid
+        && incoming().fromUid == request.auth.uid
+        && incoming().keys().hasAll(['id', 'fromUid', 'toUid', 'action', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'fromUid', 'toUid', 'action', 'createdAt'])
+        && isValidSoulmateSwipe(incoming(), swipeId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidPairId(swipeId) && (
+        isAdmin() || (isSignedIn() && existing().fromUid == request.auth.uid)
+      );
+    }
+
+    // 11. Soulmate Mutual Matches & Real-Time Chat
+    match /soulmateMatches/{matchId} {
+      allow get: if isValidPairId(matchId) && isVerifiedUser() && (
+        resource == null || isAdmin() || existing().user1Uid == request.auth.uid || existing().user2Uid == request.auth.uid
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() || existing().user1Uid == request.auth.uid || existing().user2Uid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidPairId(matchId)
+        && matchId == incoming().user1Uid + '_' + incoming().user2Uid
+        && (incoming().user1Uid == request.auth.uid || incoming().user2Uid == request.auth.uid)
+        && incoming().keys().hasAll(['id', 'user1Uid', 'user2Uid', 'user1Name', 'user2Name', 'compatibilityScore', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'user1Uid', 'user2Uid', 'user1Name', 'user2Name', 'user1Photo', 'user2Photo', 'compatibilityScore', 'createdAt', 'updatedAt'])
+        && isValidSoulmateMatch(incoming(), matchId)
+        && existsAfter(/databases/$(database)/documents/soulmateSwipes/$(incoming().user1Uid + '_' + incoming().user2Uid))
+        && existsAfter(/databases/$(database)/documents/soulmateSwipes/$(incoming().user2Uid + '_' + incoming().user1Uid))
+        && getAfter(/databases/$(database)/documents/soulmateSwipes/$(incoming().user1Uid + '_' + incoming().user2Uid)).data.action == 'like'
+        && getAfter(/databases/$(database)/documents/soulmateSwipes/$(incoming().user2Uid + '_' + incoming().user1Uid)).data.action == 'like'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidPairId(matchId)
+        && isValidSoulmateMatch(incoming(), matchId)
+        && incoming().keys().hasOnly(['id', 'user1Uid', 'user2Uid', 'user1Name', 'user2Name', 'user1Photo', 'user2Photo', 'compatibilityScore', 'lastMessageText', 'lastMessageSenderUid', 'lastMessageAt', 'createdAt', 'updatedAt'])
+        && incoming().id == existing().id
+        && incoming().user1Uid == existing().user1Uid
+        && incoming().user2Uid == existing().user2Uid
+        && incoming().user1Name == existing().user1Name
+        && incoming().user2Name == existing().user2Name
+        && incoming().compatibilityScore == existing().compatibilityScore
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            (existing().user1Uid == request.auth.uid || existing().user2Uid == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageText', 'lastMessageSenderUid', 'lastMessageAt', 'updatedAt'])
+            && incoming().lastMessageSenderUid == request.auth.uid
+            && incoming().lastMessageAt == request.time
+          )
+        );
+
+      allow delete: if isValidPairId(matchId) && (
+        isAdmin() || (isSignedIn() && (existing().user1Uid == request.auth.uid || existing().user2Uid == request.auth.uid))
+      );
+
+      match /messages/{messageId} {
+        allow get: if isValidPairId(matchId) && isValidId(messageId) && (
+          isAdmin()
+          || (isSignedIn() && (
+            get(/databases/$(database)/documents/soulmateMatches/$(matchId)).data.user1Uid == request.auth.uid
+            || get(/databases/$(database)/documents/soulmateMatches/$(matchId)).data.user2Uid == request.auth.uid
+          ))
+        );
+        allow list: if isValidPairId(matchId) && (
+          isAdmin()
+          || (isSignedIn() && (
+            existing().matchUser1Uid == request.auth.uid
+            || existing().matchUser2Uid == request.auth.uid
+          ))
+        );
+
+        allow create: if isVerifiedUser()
+          && isValidPairId(matchId)
+          && isValidId(messageId)
+          && incoming().keys().hasAll(['uid', 'matchUser1Uid', 'matchUser2Uid', 'senderName', 'text', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'matchUser1Uid', 'matchUser2Uid', 'senderName', 'senderPhoto', 'text', 'createdAt'])
+          && isValidSoulmateMessage(incoming())
+          && incoming().matchUser1Uid == get(/databases/$(database)/documents/soulmateMatches/$(matchId)).data.user1Uid
+          && incoming().matchUser2Uid == get(/databases/$(database)/documents/soulmateMatches/$(matchId)).data.user2Uid
+          && (
+            isAdmin()
+            || get(/databases/$(database)/documents/soulmateMatches/$(matchId)).data.user1Uid == request.auth.uid
+            || get(/databases/$(database)/documents/soulmateMatches/$(matchId)).data.user2Uid == request.auth.uid
+          )
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidPairId(matchId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    // 12. Admins directory (role delegation managed by existing admins)
+    function isValidAdminRole(data, adminId) {
+      return data.uid is string
+        && data.uid == adminId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 256
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.grantedByUid is string && isValidId(data.grantedByUid)
+        && data.grantedByEmail is string && data.grantedByEmail.size() >= 3 && data.grantedByEmail.size() <= 256
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin()
+        && isValidId(adminId)
+        && incoming().keys().hasAll(['uid', 'email', 'displayName', 'grantedByUid', 'grantedByEmail', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'email', 'displayName', 'grantedByUid', 'grantedByEmail', 'createdAt'])
+        && isValidAdminRole(incoming(), adminId)
+        && incoming().grantedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow delete: if isAdmin()
+        && isValidId(adminId)
+        && adminId != request.auth.uid;
+    }
+
+    // 13. Sacred Radio Stations (Public read, Admin-only create/update/delete)
+    function isValidRadioStation(data, stationId) {
+      return data.id is string
+        && data.id == stationId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.tradition in ['Magia & Oráculo', 'Mantras', 'Candomblé', 'Umbanda', 'Espiritismo', 'Cristianismo', 'Outras Religiões', 'Mantras & Oriente', 'Umbanda & Candomblé', 'Judaísmo & Sufismo', 'Xamanismo & Natureza', 'Frequências de Cura']
+        && data.traditionDetail is string && data.traditionDetail.size() >= 2 && data.traditionDetail.size() <= 80
+        && data.subtitle is string && data.subtitle.size() >= 4 && data.subtitle.size() <= 160
+        && data.frequencyLabel is string && data.frequencyLabel.size() >= 2 && data.frequencyLabel.size() <= 60
+        && data.baseHz is number && data.baseHz >= 40 && data.baseHz <= 1200
+        && data.soundProfile in ['mantra', 'organ', 'atabaque', 'piano', 'sufi', 'niggun', 'flute', 'solfeggio']
+        && data.mantraTitle is string && data.mantraTitle.size() >= 2 && data.mantraTitle.size() <= 120
+        && (!('mantraOriginal' in data) || (data.mantraOriginal is string && data.mantraOriginal.size() <= 160))
+        && data.mantraText is string && data.mantraText.size() >= 5 && data.mantraText.size() <= 600
+        && data.mantraMeaning is string && data.mantraMeaning.size() >= 5 && data.mantraMeaning.size() <= 400
+        && (!('streamUrl' in data) || (data.streamUrl is string && data.streamUrl.size() >= 10 && data.streamUrl.size() <= 500 && data.streamUrl.matches('^https://.*$')))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 750000 && data.imageUrl.matches('^(https://.*|data:image/.*)$')))
+        && data.visibility == 'public'
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 256
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /radioStations/{stationId} {
+      allow get: if isValidId(stationId) && (resource == null || existing().visibility == 'public');
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isAdmin()
+        && isValidId(stationId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().keys().hasAll(['id', 'name', 'tradition', 'traditionDetail', 'subtitle', 'frequencyLabel', 'baseHz', 'soundProfile', 'mantraTitle', 'mantraText', 'mantraMeaning', 'visibility', 'createdByUid', 'createdByEmail', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'name', 'tradition', 'traditionDetail', 'subtitle', 'frequencyLabel', 'baseHz', 'soundProfile', 'mantraTitle', 'mantraOriginal', 'mantraText', 'mantraMeaning', 'streamUrl', 'imageUrl', 'visibility', 'createdByUid', 'createdByEmail', 'createdAt', 'updatedAt'])
+        && isValidRadioStation(incoming(), stationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(stationId)
+        && isValidRadioStation(incoming(), stationId)
+        && incoming().keys().hasOnly(['id', 'name', 'tradition', 'traditionDetail', 'subtitle', 'frequencyLabel', 'baseHz', 'soundProfile', 'mantraTitle', 'mantraOriginal', 'mantraText', 'mantraMeaning', 'streamUrl', 'imageUrl', 'visibility', 'createdByUid', 'createdByEmail', 'createdAt', 'updatedAt'])
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(stationId);
+    }
+
+    // 14. Admin Broadcast Notifications (Public read for all users, Admin-only create/delete, immutable)
+    function isValidAdminBroadcast(data, broadcastId) {
+      return data.id is string
+        && data.id == broadcastId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.message is string && data.message.size() >= 4 && data.message.size() <= 500
+        && (!('targetSection' in data) || data.targetSection in ['#inicio', '#cartomantes', '#comunidade', '#radio', '#alma-gemea', '#presenca', '#trabalhe-conosco'])
+        && data.senderUid is string && isValidId(data.senderUid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    match /adminBroadcasts/{broadcastId} {
+      allow get: if isValidId(broadcastId) && (resource == null || existing().visibility == 'public');
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isAdmin()
+        && isValidId(broadcastId)
+        && incoming().senderUid == request.auth.uid
+        && incoming().keys().hasAll(['id', 'title', 'message', 'senderUid', 'senderName', 'visibility', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'title', 'message', 'targetSection', 'senderUid', 'senderName', 'visibility', 'createdAt'])
+        && isValidAdminBroadcast(incoming(), broadcastId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(broadcastId);
+    }
+
+    // 15. Cartomante Consultation Feedbacks (Public read, verified client create/update/delete, relational checks)
+    function isValidCartomanteFeedback(data, feedbackId) {
+      return data.id is string
+        && data.id == feedbackId
+        && isValidId(data.id)
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!('authorPhoto' in data) || (data.authorPhoto is string && data.authorPhoto.size() <= 100000))
+        && (!('authorSign' in data) || data.authorSign in ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'])
+        && data.cartomanteId is string && isValidId(data.cartomanteId)
+        && data.cartomanteName is string && data.cartomanteName.size() >= 2 && data.cartomanteName.size() <= 80
+        && (!('consultationId' in data) || (data.consultationId is string && isValidId(data.consultationId)))
+        && data.channel in ['chat', 'audio', 'video', 'email', 'whatsapp']
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 500
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /cartomanteFeedbacks/{feedbackId} {
+      allow get: if isValidId(feedbackId) && (resource == null || existing().visibility == 'public');
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(feedbackId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['id', 'uid', 'authorName', 'cartomanteId', 'cartomanteName', 'channel', 'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'uid', 'authorName', 'authorPhoto', 'authorSign', 'cartomanteId', 'cartomanteName', 'consultationId', 'channel', 'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidCartomanteFeedback(incoming(), feedbackId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId))
+        && (!('consultationId' in incoming()) || (
+          exists(/databases/$(database)/documents/consultations/$(incoming().consultationId))
+          && get(/databases/$(database)/documents/consultations/$(incoming().consultationId)).data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/consultations/$(incoming().consultationId)).data.cartomanteId == incoming().cartomanteId
+        ));
+
+      allow update: if isVerifiedUser()
+        && isValidId(feedbackId)
+        && isValidCartomanteFeedback(incoming(), feedbackId)
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().cartomanteId == existing().cartomanteId
+        && incoming().cartomanteName == existing().cartomanteName
+        && (!('consultationId' in existing()) ? !('consultationId' in incoming()) : ('consultationId' in incoming() && incoming().consultationId == existing().consultationId))
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'authorPhoto', 'authorSign', 'channel', 'rating', 'comment', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(feedbackId) && (
+        isAdmin() || (isSignedIn() && existing().uid == request.auth.uid)
+      );
+    }
+
+    // 16. Verified Cartomante Staff Link (Owner can self-register only if linked in /cartomantes)
+    function isValidCartomanteAccess(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.cartomanteId is string
+        && isValidId(data.cartomanteId)
+        && data.cartomanteName is string && data.cartomanteName.size() >= 2 && data.cartomanteName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /cartomanteAccess/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || isOwner(userId));
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'cartomanteId', 'cartomanteName', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'cartomanteId', 'cartomanteName', 'createdAt', 'updatedAt'])
+        && isValidCartomanteAccess(incoming(), userId)
+        && exists(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId))
+        && get(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId)).data.ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidCartomanteAccess(incoming(), userId)
+        && incoming().keys().hasOnly(['uid', 'cartomanteId', 'cartomanteName', 'createdAt', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId))
+        && get(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId)).data.ownerUid == request.auth.uid;
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 17. Private Staff Chat Room (Strictly ONLY accredited Cartomantes and Admins)
+    function isValidStaffChatMessage(data, messageId) {
+      return data.id is string
+        && data.id == messageId
+        && isValidId(data.id)
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && (!('senderPhoto' in data) || (data.senderPhoto is string && data.senderPhoto.size() <= 100000))
+        && data.senderRole in ['admin', 'cartomante']
+        && (!('cartomanteId' in data) || (data.cartomanteId is string && isValidId(data.cartomanteId)))
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 800
+        && data.createdAt is timestamp;
+    }
+
+    match /staffChatMessages/{messageId} {
+      allow get: if isValidId(messageId) && (isAdmin() || isCartomanteStaff());
+      allow list: if isAdmin() || isCartomanteStaff();
+
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['id', 'uid', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'uid', 'senderName', 'senderPhoto', 'senderRole', 'cartomanteId', 'text', 'createdAt'])
+        && isValidStaffChatMessage(incoming(), messageId)
+        && (
+          (isAdmin() && incoming().senderRole == 'admin')
+          || (
+            isCartomanteStaff()
+            && incoming().senderRole == 'cartomante'
+            && ('cartomanteId' in incoming())
+            && incoming().cartomanteId == get(/databases/$(database)/documents/cartomanteAccess/$(request.auth.uid)).data.cartomanteId
+          )
+        )
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isValidId(messageId) && (
+        isAdmin() || (isCartomanteStaff() && existing().uid == request.auth.uid)
+      );
+    }
+
+    // 18. User Wallets (Deprecated Porta-Moedas collection; read-only for legacy audit)
+    match /userWallets/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // 19. Payment Orders (PIX, masked Card brand/last4, Boleto, Wallet; no raw PAN or CVV ever stored)
+    function isValidPaymentOrder(data, orderId) {
+      return data.id is string
+        && data.id == orderId
+        && isValidId(data.id)
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 256
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.kind in ['recarga_carteira', 'pacote_minutos', 'consulta_direta']
+        && data.paymentMethod in ['pix', 'credito', 'boleto', 'carteira']
+        && data.amountBRL is number && data.amountBRL >= 1 && data.amountBRL <= 25000
+        && data.minutesGranted is int && data.minutesGranted >= 0 && data.minutesGranted <= 1000
+        && data.installments is int && data.installments >= 1 && data.installments <= 12
+        && (!('cardBrand' in data) || (data.cardBrand is string && data.cardBrand.size() >= 2 && data.cardBrand.size() <= 40))
+        && (!('cardLast4' in data) || (data.cardLast4 is string && data.cardLast4.size() == 4 && data.cardLast4.matches('^[0-9]{4}$')))
+        && (!('pixCode' in data) || (data.pixCode is string && data.pixCode.size() >= 10 && data.pixCode.size() <= 500))
+        && (!('boletoLine' in data) || (data.boletoLine is string && data.boletoLine.size() >= 10 && data.boletoLine.size() <= 300))
+        && data.status in ['pago', 'aguardando_pagamento', 'cancelado']
+        && (!('consultationId' in data) || (data.consultationId is string && isValidId(data.consultationId)))
+        && (!('cartomanteId' in data) || (data.cartomanteId is string && isValidId(data.cartomanteId)))
+        && (!('cartomanteName' in data) || (data.cartomanteName is string && data.cartomanteName.size() >= 2 && data.cartomanteName.size() <= 80))
+        && (!('cartomanteOwnerUid' in data) || (data.cartomanteOwnerUid is string && isValidId(data.cartomanteOwnerUid)))
+        && (!('recipientPixKey' in data) || (data.recipientPixKey is string && data.recipientPixKey.size() >= 3 && data.recipientPixKey.size() <= 140))
+        && (!('recipientPixKeyType' in data) || data.recipientPixKeyType in ['cpf_cnpj', 'email', 'telefone', 'aleatoria'])
+        && (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 120))
+        && (!('recipientPayoutAccount' in data) || (data.recipientPayoutAccount is string && data.recipientPayoutAccount.size() >= 3 && data.recipientPayoutAccount.size() <= 140))
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /paymentOrders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin()
+        || (isSignedIn() && (resource == null || existing().uid == request.auth.uid || ('cartomanteOwnerUid' in existing() && existing().cartomanteOwnerUid == request.auth.uid)))
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && (existing().uid == request.auth.uid || ('cartomanteOwnerUid' in existing() && existing().cartomanteOwnerUid == request.auth.uid))
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && incoming().uid == request.auth.uid
+        && incoming().keys().hasAll(['id', 'uid', 'userEmail', 'userName', 'kind', 'paymentMethod', 'amountBRL', 'minutesGranted', 'installments', 'status', 'description', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'uid', 'userEmail', 'userName', 'kind', 'paymentMethod', 'amountBRL', 'minutesGranted', 'installments', 'cardBrand', 'cardLast4', 'pixCode', 'boletoLine', 'status', 'consultationId', 'cartomanteId', 'cartomanteName', 'cartomanteOwnerUid', 'recipientPixKey', 'recipientPixKeyType', 'recipientName', 'recipientPayoutAccount', 'description', 'createdAt', 'updatedAt'])
+        && isValidPaymentOrder(incoming(), orderId)
+        && (!('cartomanteOwnerUid' in incoming()) || (
+          'cartomanteId' in incoming()
+          && exists(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId))
+          && get(/databases/$(database)/documents/cartomantes/$(incoming().cartomanteId)).data.ownerUid == incoming().cartomanteOwnerUid
+        ))
+        && incoming().kind == 'consulta_direta'
+        && incoming().paymentMethod == 'pix'
+        && incoming().status == 'aguardando_pagamento'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidPaymentOrder(incoming(), orderId)
+        && incoming().keys().hasOnly(['id', 'uid', 'userEmail', 'userName', 'kind', 'paymentMethod', 'amountBRL', 'minutesGranted', 'installments', 'cardBrand', 'cardLast4', 'pixCode', 'boletoLine', 'status', 'consultationId', 'cartomanteId', 'cartomanteName', 'cartomanteOwnerUid', 'recipientPixKey', 'recipientPixKeyType', 'recipientName', 'recipientPayoutAccount', 'description', 'createdAt', 'updatedAt'])
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().kind == existing().kind
+        && incoming().paymentMethod == existing().paymentMethod
+        && incoming().amountBRL == existing().amountBRL
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          isAdmin()
+          || (
+            existing().kind == 'consulta_direta'
+            && 'cartomanteOwnerUid' in existing()
+            && existing().cartomanteOwnerUid == request.auth.uid
+            && existing().status == 'aguardando_pagamento'
+            && incoming().status in ['pago', 'cancelado']
+          )
+        );
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // 20. Cartomante Payout Accounts (Direct PIX, custom PIX/boleto billing codes, accepted methods & Bank/Card payout account)
+    function isValidCartomantePayout(data, cartomanteId) {
+      return data.id is string
+        && data.id == cartomanteId
+        && isValidId(data.id)
+        && data.cartomanteId is string
+        && data.cartomanteId == cartomanteId
+        && isValidId(data.cartomanteId)
+        && data.ownerUid is string
+        && isValidId(data.ownerUid)
+        && data.pixKey is string && data.pixKey.size() >= 3 && data.pixKey.size() <= 140
+        && data.pixKeyType in ['cpf_cnpj', 'email', 'telefone', 'aleatoria']
+        && data.pixBeneficiaryName is string && data.pixBeneficiaryName.size() >= 2 && data.pixBeneficiaryName.size() <= 120
+        && (!('pixCity' in data) || (data.pixCity is string && data.pixCity.size() >= 2 && data.pixCity.size() <= 40))
+        && (!('pixBillingCode' in data) || (data.pixBillingCode is string && data.pixBillingCode.size() >= 10 && data.pixBillingCode.size() <= 500))
+        && (!('pixKeys' in data) || (
+          data.pixKeys is list
+          && data.pixKeys.size() >= 1
+          && data.pixKeys.size() <= 5
+          && data.pixKeys[0] is map
+          && data.pixKeys[0].keys().hasAll(['id', 'type', 'value'])
+          && data.pixKeys[0].keys().hasOnly(['id', 'type', 'value', 'beneficiaryName', 'billingCode'])
+          && data.pixKeys[0].id is string && data.pixKeys[0].id.size() >= 1 && data.pixKeys[0].id.size() <= 64
+          && data.pixKeys[0].type in ['cpf_cnpj', 'email', 'telefone', 'aleatoria']
+          && data.pixKeys[0].value is string && data.pixKeys[0].value.size() >= 3 && data.pixKeys[0].value.size() <= 140
+          && (!('beneficiaryName' in data.pixKeys[0]) || (data.pixKeys[0].beneficiaryName is string && data.pixKeys[0].beneficiaryName.size() >= 2 && data.pixKeys[0].beneficiaryName.size() <= 120))
+          && (!('billingCode' in data.pixKeys[0]) || (data.pixKeys[0].billingCode is string && data.pixKeys[0].billingCode.size() >= 10 && data.pixKeys[0].billingCode.size() <= 500))
+        ))
+        && (!('acceptedMethods' in data) || (
+          data.acceptedMethods is list
+          && data.acceptedMethods.size() == 1
+          && data.acceptedMethods.hasOnly(['pix'])
+        ))
+        && (!('payoutBankName' in data) || (data.payoutBankName is string && data.payoutBankName.size() >= 2 && data.payoutBankName.size() <= 80))
+        && (!('payoutAccountType' in data) || data.payoutAccountType in ['cartao_digital', 'corrente', 'poupanca'])
+        && (!('payoutBankBranch' in data) || (data.payoutBankBranch is string && data.payoutBankBranch.size() >= 1 && data.payoutBankBranch.size() <= 20))
+        && (!('payoutBankAccount' in data) || (data.payoutBankAccount is string && data.payoutBankAccount.size() >= 2 && data.payoutBankAccount.size() <= 40))
+        && (!('cardPayoutLink' in data) || (data.cardPayoutLink is string && data.cardPayoutLink.size() >= 10 && data.cardPayoutLink.size() <= 300 && data.cardPayoutLink.matches('^https://.*$')))
+        && (!('boletoBillingCode' in data) || (data.boletoBillingCode is string && data.boletoBillingCode.size() >= 10 && data.boletoBillingCode.size() <= 300))
+        && (!('paymentInstructions' in data) || (data.paymentInstructions is string && data.paymentInstructions.size() >= 2 && data.paymentInstructions.size() <= 300))
+        && data.visibility == 'checkout_only'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /cartomantePayouts/{cartomanteId} {
+      allow get: if isValidId(cartomanteId) && (
+        isAdmin()
+        || (isSignedIn() && (resource == null || existing().ownerUid == request.auth.uid || existing().visibility == 'checkout_only'))
+      );
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(cartomanteId)
+        && incoming().keys().hasAll(['id', 'cartomanteId', 'ownerUid', 'pixKey', 'pixKeyType', 'pixBeneficiaryName', 'visibility', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'cartomanteId', 'ownerUid', 'pixKey', 'pixKeyType', 'pixBeneficiaryName', 'pixCity', 'pixBillingCode', 'pixKeys', 'acceptedMethods', 'paymentInstructions', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidCartomantePayout(incoming(), cartomanteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().ownerUid == request.auth.uid
+            && exists(/databases/$(database)/documents/cartomantes/$(cartomanteId))
+            && get(/databases/$(database)/documents/cartomantes/$(cartomanteId)).data.ownerUid == request.auth.uid
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(cartomanteId)
+        && isValidCartomantePayout(incoming(), cartomanteId)
+        && incoming().keys().hasOnly(['id', 'cartomanteId', 'ownerUid', 'pixKey', 'pixKeyType', 'pixBeneficiaryName', 'pixCity', 'pixBillingCode', 'pixKeys', 'acceptedMethods', 'payoutBankName', 'payoutAccountType', 'payoutBankBranch', 'payoutBankAccount', 'cardPayoutLink', 'boletoBillingCode', 'paymentInstructions', 'visibility', 'createdAt', 'updatedAt'])
+        && incoming().id == existing().id
+        && incoming().cartomanteId == existing().cartomanteId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            (
+              existing().ownerUid == request.auth.uid
+              || (
+                exists(/databases/$(database)/documents/cartomantes/$(cartomanteId))
+                && get(/databases/$(database)/documents/cartomantes/$(cartomanteId)).data.ownerUid == request.auth.uid
+              )
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['pixKey', 'pixKeyType', 'pixBeneficiaryName', 'pixCity', 'pixBillingCode', 'pixKeys', 'acceptedMethods', 'payoutBankName', 'payoutAccountType', 'payoutBankBranch', 'payoutBankAccount', 'cardPayoutLink', 'boletoBillingCode', 'paymentInstructions', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(cartomanteId) && isAdmin();
+    }
+  }
+}

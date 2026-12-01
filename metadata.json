@@ -1,0 +1,8 @@
+{
+  "name": "Cartomantes 24h",
+  "description": "Santuário espiritual de cartomancia, tarot e orientação mística 24 horas com acesso autenticado via Gmail e registro em tempo real de entradas e saídas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
